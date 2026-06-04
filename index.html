@@ -1,0 +1,1722 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Lia Field">
+  <meta name="theme-color" content="#4f6ef7">
+  <link rel="manifest" href="manifest.json">
+  <title>Lia Field</title>
+  <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:         #0f0f1a;
+      --surf:       #16162a;
+      --surf2:      #1e1e36;
+      --border:     #2b2b4b;
+      --accent:     #4f6ef7;
+      --ok:         #2ecc71;
+      --err:        #e74c3c;
+      --text:       #dde0f0;
+      --muted:      #5e6080;
+      --accent-fg:  #8fa4ff;
+      --ok-fg:      #60d998;
+      --err-fg:     #e07070;
+      --accent-rgb: 79,110,247;
+      --ok-rgb:     46,204,113;
+      --err-rgb:    231,76,60;
+      --font:   -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --mono:   'SF Mono','Fira Code','Cascadia Code',monospace;
+      --safe-t: env(safe-area-inset-top, 0px);
+      --safe-b: env(safe-area-inset-bottom, 0px);
+    }
+    [data-theme="light"] {
+      --bg:         #f5f5f5;
+      --surf:       #ffffff;
+      --surf2:      #ebebeb;
+      --border:     #d1d1d6;
+      --accent:     #0071e3;
+      --ok:         #25a244;
+      --err:        #d93025;
+      --text:       #1c1c1e;
+      --muted:      #8e8e93;
+      --accent-fg:  #0071e3;
+      --ok-fg:      #25a244;
+      --err-fg:     #d93025;
+      --accent-rgb: 0,113,227;
+      --ok-rgb:     37,162,68;
+      --err-rgb:    217,48,37;
+    }
+    html, body { height: 100%; height: -webkit-fill-available; height: 100dvh; }
+    body { font-family: var(--font); background: var(--bg); color: var(--text);
+           display: flex; flex-direction: column; overflow: hidden; font-size: 15px; }
+
+    /* ── Screens ── */
+    .screen { display: none; flex: 1; flex-direction: column; overflow: hidden; min-height: 0; }
+    .screen.active { display: flex; }
+
+    /* ── Shared topbar ── */
+    .topbar { background: var(--surf); border-bottom: 1px solid var(--border); flex-shrink: 0;
+              padding: 0 12px; padding-top: var(--safe-t); height: calc(50px + var(--safe-t));
+              display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .topbar-title { font-size: 17px; font-weight: 800; flex: 1; letter-spacing: -.02em;
+                    min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* ── Buttons ── */
+    button { font-family: var(--font); font-size: 15px; font-weight: 600; padding: 10px 20px;
+             border-radius: 8px; border: none; cursor: pointer;
+             transition: background .15s, opacity .15s; white-space: nowrap; flex-shrink: 0;
+             touch-action: manipulation; }
+    .ac-item, .job-card, .part-lib-row { touch-action: manipulation; }
+    button:active:not(:disabled) { opacity: .7; }
+    button:disabled { opacity: .35; cursor: not-allowed; }
+    .btn-p  { background: var(--accent); color: #fff; }
+    .btn-ok { background: var(--ok); color: #fff; }
+    .btn-g  { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+    .btn-icon { background: none; border: none; padding: 0; font-size: 20px; color: var(--muted);
+                border-radius: 8px; width: 38px; height: 38px;
+                display: flex; align-items: center; justify-content: center; }
+    .btn-icon:active { background: rgba(255,255,255,.06); color: var(--text); }
+    .back-btn { background: none; border: none; color: var(--accent); font-size: 15px;
+                font-weight: 600; cursor: pointer; padding: 8px 4px 8px 0; border-radius: 6px; flex-shrink: 0; }
+
+    /* ══════════════════════════════════════════════════════
+       JOBS SCREEN
+    ══════════════════════════════════════════════════════ */
+    #jobs-body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;
+                 padding: 14px; display: flex; flex-direction: column; gap: 10px;
+                 padding-bottom: calc(14px + var(--safe-b)); }
+    .job-card { background: var(--surf); border: 1px solid var(--border); border-radius: 12px;
+                padding: 12px 14px; display: flex; align-items: center; gap: 10px;
+                min-width: 0; }
+    .job-card-info { flex: 1; min-width: 0; overflow: hidden; }
+    .job-card-name { font-size: 15px; font-weight: 700; white-space: nowrap;
+                     overflow: hidden; text-overflow: ellipsis; }
+    .job-card-meta { font-size: 12px; color: var(--muted); margin-top: 3px;
+                     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .job-actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .job-empty { text-align: center; color: var(--muted); padding: 80px 24px;
+                 font-size: 14px; line-height: 1.7; }
+    .job-empty strong { color: var(--text); }
+
+    /* ══════════════════════════════════════════════════════
+       JOB DETAIL — fixed panel layout, no page scroll
+    ══════════════════════════════════════════════════════ */
+
+    /* ── Detail topbar ── */
+    #detail-topbar { background: var(--surf); border-bottom: 1px solid var(--border); flex-shrink: 0;
+                     padding: 0 12px; padding-top: var(--safe-t);
+                     height: calc(50px + var(--safe-t));
+                     display: flex; align-items: center; gap: 8px; }
+    #detail-name-wrap { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+    input.topbar-input { background: transparent; border: none; color: var(--text); font-family: var(--font);
+                         font-size: 16px; font-weight: 700; padding: 0; width: 100%; outline: none; }
+    input.topbar-input::placeholder { color: var(--muted); font-weight: 400; }
+    input.topbar-input.wo { font-size: 16px; font-weight: 400; color: var(--muted); }
+    .save-status { font-size: 10px; color: var(--muted); flex-shrink: 0; min-width: 32px; text-align: right; }
+    .save-status.saved { color: var(--ok); }
+
+    /* ── Form panel — natural height, no cap ── */
+    #form-panel { flex-shrink: 0;
+                  padding: 7px 12px; display: flex; flex-direction: column; gap: 5px;
+                  background: var(--surf); border-bottom: 1px solid var(--border); }
+
+    /* Form row header */
+    .form-hdr { display: flex; align-items: center; justify-content: space-between;
+                flex-shrink: 0; margin-bottom: 2px; }
+    .form-hdr-label { font-size: 10px; font-weight: 700; color: var(--muted);
+                      text-transform: uppercase; letter-spacing: .08em; }
+    .clear-form-btn { background: none; border: none; font-size: 11px; color: var(--muted);
+                      cursor: pointer; padding: 0; text-decoration: underline; font-family: var(--font); }
+    .clear-form-btn:active { color: var(--err); }
+
+    /* Compact inputs */
+    .field-ig { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .field-label { font-size: 9.5px; font-weight: 700; color: var(--muted);
+                   text-transform: uppercase; letter-spacing: .06em; }
+    .field-ig-wrap { position: relative; }
+    input.field-input { background: var(--surf2); border: 1px solid var(--border); border-radius: 7px;
+                        color: var(--text); font-family: var(--font); font-size: 16px;
+                        padding: 5px 26px 5px 9px; width: 100%; outline: none;
+                        -webkit-appearance: none; appearance: none; transition: border-color .12s; }
+    input.field-input:focus { border-color: var(--accent); }
+    input.field-input::placeholder { color: var(--muted); }
+    .field-clear-x { position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+                     background: none; border: none; color: var(--muted); font-size: 18px;
+                     cursor: pointer; padding: 2px; line-height: 1; z-index: 2; }
+    .field-clear-x:active { color: var(--text); }
+
+    /* Serial + scan */
+    .sn-row { display: flex; gap: 6px; align-items: flex-end; }
+    .sn-row .field-ig { flex: 1; min-width: 0; }
+    .scan-btn { background: rgba(var(--accent-rgb),.15); border: 1px solid rgba(var(--accent-rgb),.35);
+                border-radius: 7px; color: var(--accent-fg); font-size: 20px;
+                width: 40px; height: 32px; display: flex; align-items: center;
+                justify-content: center; cursor: pointer; flex-shrink: 0; padding: 0; }
+    .scan-btn:active { background: rgba(var(--accent-rgb),.28); }
+
+    /* 3-column row: Brand | Type | Length */
+    .meta-row-3 { display: flex; gap: 6px; }
+    .meta-row-3 .field-ig { flex: 1; min-width: 0; }
+
+    /* 2-column row: Location | Description */
+    .meta-row-2 { display: flex; gap: 6px; }
+    .meta-row-2 .field-ig { flex: 1; min-width: 0; }
+
+    /* Autocomplete */
+    .ac-wrap { position: relative; }
+    .ac-list { position: absolute; top: calc(100% + 2px); left: 0; right: 0;
+               background: var(--surf2); border: 1px solid var(--border); border-radius: 8px;
+               z-index: 200; max-height: 180px; overflow-y: auto; display: none;
+               box-shadow: 0 6px 20px rgba(0,0,0,.6); }
+    .ac-list.drop-up { top: auto; bottom: calc(100% + 2px); }
+    .ac-list.open { display: block; }
+    .ac-item { padding: 11px 12px; font-size: 14px; cursor: pointer; }
+    .ac-item:active, .ac-item.focused { background: rgba(var(--accent-rgb),.12); }
+
+    /* Custom fields injected here */
+    #custom-fields-form { display: flex; flex-direction: column; gap: 6px; }
+
+    /* ── Parts panel ── */
+    #parts-panel { flex-shrink: 0; padding: 8px 12px;
+                   border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px; }
+    .parts-selected { display: flex; flex-wrap: wrap; gap: 4px; }
+    .parts-selected:empty { display: none; }
+    .part-chip { display: inline-flex; align-items: center; gap: 4px;
+                 background: rgba(var(--accent-rgb),.14); border: 1px solid rgba(var(--accent-rgb),.28);
+                 color: var(--accent-fg); border-radius: 5px; padding: 3px 8px;
+                 font-size: 12px; font-family: var(--mono); }
+    .part-chip-x { background: none; border: none; color: var(--accent-fg); cursor: pointer;
+                   font-size: 15px; padding: 0; line-height: 1; opacity: .7; }
+    .part-chip-x:active { opacity: 1; }
+    .parts-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+    .part-btn { background: var(--surf2); border: 1px solid var(--border); border-radius: 7px;
+                color: var(--text); font-family: var(--mono); font-size: 10.5px; padding: 9px 4px;
+                cursor: pointer; position: relative; text-align: center; min-height: 40px; }
+    .part-btn:active { background: rgba(var(--accent-rgb),.12); }
+    .part-btn.active { background: rgba(var(--accent-rgb),.18); border-color: var(--accent); color: var(--accent-fg); }
+    .pb-count { position: absolute; top: 2px; right: 4px; font-size: 9px; font-weight: 700; color: var(--accent); }
+    .pb-dqty  { font-size: 8px; font-weight: 700; color: var(--accent); margin-left: 1px; vertical-align: super; }
+    .parts-empty-msg { font-size: 11px; color: var(--muted); text-align: center;
+                       padding: 6px 0; font-style: italic; }
+
+    /* ── Manual part input row ── */
+    .parts-manual-row { display: flex; gap: 5px; align-items: center; }
+    .parts-manual-row .ac-wrap { flex: 1; min-width: 0; position: relative; }
+    .parts-add-btn { background: rgba(var(--ok-rgb),.12); border: 1px solid rgba(var(--ok-rgb),.28);
+                     border-radius: 7px; color: var(--ok-fg); font-size: 20px; font-weight: 700;
+                     width: 32px; height: 32px; display: flex; align-items: center;
+                     justify-content: center; cursor: pointer; flex-shrink: 0; padding: 0; }
+    .parts-add-btn:active { background: rgba(var(--ok-rgb),.22); }
+    .lib-open-btn { background: none; border: 1px solid var(--border); border-radius: 7px;
+                    color: var(--muted); font-size: 15px; height: 32px; width: 32px;
+                    display: flex; align-items: center; justify-content: center;
+                    cursor: pointer; flex-shrink: 0; padding: 0; }
+    .lib-open-btn:active { background: rgba(255,255,255,.06); color: var(--text); }
+
+    /* ── Qty input (manual part row) ── */
+    #fi-part-qty { width: 46px; background: var(--surf2); border: 1px solid var(--border);
+                   border-radius: 7px; color: var(--text); font-family: var(--mono);
+                   font-size: 16px; padding: 5px 4px; text-align: center; outline: none;
+                   -webkit-appearance: none; appearance: none; flex-shrink: 0; height: 36px; }
+    #fi-part-qty:focus { border-color: var(--accent); }
+
+    /* ── Recent ladders panel ── */
+    #recent-panel { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch;
+                    padding: 8px 12px calc(8px + var(--safe-b)); display: flex; flex-direction: column; gap: 6px; }
+
+    /* ── Compact layout for short screens (iPhone X and below) ── */
+    @media (max-height: 840px) {
+      #form-panel   { padding: 5px 12px; gap: 3px; }
+      #parts-panel  { padding: 5px 12px; gap: 4px; }
+      .parts-grid   { gap: 4px; }
+      .part-btn     { min-height: 36px; padding: 6px 4px; }
+      #add-btn-panel { padding: 8px 12px; }
+      .add-ladder-btn { padding: 12px; font-size: 15px; }
+    }
+    .recent-hdr { display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+    .recent-hdr-label { font-size: 10px; font-weight: 700; color: var(--muted);
+                        text-transform: uppercase; letter-spacing: .08em; }
+    .btn-share { background: none; border: 1px solid var(--border); border-radius: 6px;
+                 font-size: 11px; font-weight: 600; color: var(--muted);
+                 padding: 4px 10px; cursor: pointer; }
+    .btn-share:active { background: rgba(255,255,255,.05); color: var(--text); }
+
+    /* Compact ladder cards */
+    .ladder-card { background: var(--surf); border: 1px solid var(--border); border-radius: 8px;
+                   padding: 9px 12px 8px; display: flex; flex-direction: column;
+                   cursor: pointer; user-select: none; -webkit-user-select: none; }
+    .ladder-card:active { opacity: .75; }
+    .lc-body { flex: 1; min-width: 0; }
+    .lc-top { display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
+    .lc-sn { font-family: var(--mono); font-size: 13px; font-weight: 700; }
+    .lc-meta { font-size: 11px; color: var(--muted); }
+    .lc-parts { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 3px; }
+    .lc-custom { font-size: 10px; color: var(--muted); margin-top: 2px; font-style: italic; }
+    .badge-part { display: inline-block; background: rgba(var(--accent-rgb),.12); color: var(--accent-fg);
+                  border: 1px solid rgba(var(--accent-rgb),.22); border-radius: 3px;
+                  padding: 1px 6px; font-size: 10.5px; font-family: var(--mono); }
+    .no-ladders { font-size: 12px; color: var(--muted); text-align: center; padding: 16px 0; font-style: italic; }
+    .lc-actions { display: flex; flex-direction: row; gap: 5px;
+                  max-height: 0; overflow: hidden;
+                  transition: max-height .2s ease, margin-top .2s ease;
+                  margin-top: 0; }
+    .ladder-card.expanded .lc-actions { max-height: 44px; margin-top: 7px; }
+    .lc-edit, .lc-dup, .lc-del {
+      flex: 1; border-radius: 7px; border: 1px solid var(--border); cursor: pointer;
+      font-size: 12px; font-weight: 600; padding: 7px 4px; text-align: center; }
+    .lc-edit { background: rgba(var(--accent-rgb),.12); color: var(--accent-fg); border-color: rgba(var(--accent-rgb),.3); }
+    .lc-edit:active { background: rgba(var(--accent-rgb),.22); }
+    .lc-dup  { background: var(--surf2); color: var(--muted); }
+    .lc-dup:active  { background: var(--surf3); color: var(--fg); }
+    .lc-del  { background: rgba(var(--err-rgb),.08); color: var(--err-fg); border-color: rgba(var(--err-rgb),.25); }
+    .lc-del:active  { background: rgba(var(--err-rgb),.18); }
+    .ladder-card.lc-editing { border-color: var(--accent); background: rgba(var(--accent-rgb),.07); }
+
+    /* ── Parts library sheet rows ── */
+    .part-lib-row { display: flex; align-items: center; gap: 8px; background: var(--surf2);
+                    border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+    .star-btn { background: none; border: none; font-size: 20px; cursor: pointer; padding: 0;
+                line-height: 1; color: var(--muted); flex-shrink: 0; }
+    .star-btn.starred { color: #f0c040; }
+    .star-btn:active { opacity: .6; }
+    .part-lib-name { flex: 1; font-family: var(--mono); font-size: 14px;
+                     min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .lib-qty-wrap { display: flex; align-items: center; gap: 3px; flex-shrink: 0; }
+    .lib-qty-label { font-size: 10px; color: var(--muted); }
+    .lib-qty { width: 38px; background: var(--surf); border: 1px solid var(--border);
+               border-radius: 5px; color: var(--text); font-family: var(--mono);
+               font-size: 13px; padding: 3px 4px; text-align: center; outline: none;
+               -webkit-appearance: none; appearance: none; }
+    .lib-qty:focus { border-color: var(--accent); }
+    .lib-pos-wrap { display: flex; align-items: center; gap: 3px; flex-shrink: 0; }
+    .lib-pos-label { font-size: 10px; color: var(--accent); font-weight: 700; letter-spacing: .04em; }
+    .lib-pos { width: 32px; background: var(--surf); border: 1px solid rgba(var(--accent-rgb),.35);
+               border-radius: 5px; color: var(--accent); font-family: var(--mono);
+               font-size: 13px; font-weight: 700; padding: 3px 4px; text-align: center;
+               outline: none; -webkit-appearance: none; appearance: none; }
+    .lib-pos:focus { border-color: var(--accent); }
+
+    /* ── Add Ladder button panel (sticky bottom) ── */
+    #add-btn-panel { flex-shrink: 0; padding: 10px 12px; display: flex; gap: 8px;
+                     background: var(--surf); border-bottom: 1px solid var(--border); }
+    .add-ladder-btn { background: var(--ok); color: #fff; border-radius: 10px; padding: 15px;
+                      font-size: 16px; font-weight: 700; flex: 1; border: none; cursor: pointer; }
+    .add-ladder-btn:active { background: #27ae60; }
+    .cancel-edit-btn { background: var(--surf2); color: var(--fg); border: 1px solid var(--border);
+                       border-radius: 10px; padding: 15px 18px; font-size: 15px; font-weight: 600;
+                       cursor: pointer; flex-shrink: 0; display: none; }
+    .cancel-edit-btn:active { background: var(--surf3); }
+
+    /* ── Scan overlay ── */
+    .scan-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.95); z-index: 500;
+                    display: flex; flex-direction: column; align-items: center;
+                    justify-content: center; gap: 20px; padding: 24px; }
+    .scan-overlay.hidden { display: none; }
+    #scan-video { width: 100%; max-width: 480px; border-radius: 12px; background: #000;
+                  min-height: 200px; overflow: hidden; position: relative; }
+    .scan-hint { color: rgba(255,255,255,.6); font-size: 14px; text-align: center; }
+    .scan-cancel-btn { background: rgba(255,255,255,.12); color: #fff;
+                       border: 1px solid rgba(255,255,255,.2); border-radius: 10px;
+                       padding: 14px 40px; font-size: 16px; cursor: pointer; }
+    .scan-cancel-btn:active { background: rgba(255,255,255,.22); }
+
+    /* ── Settings section headers + sound/theme rows ── */
+    .settings-section-hdr { font-size: 10px; font-weight: 700; color: var(--muted);
+                             text-transform: uppercase; letter-spacing: .08em;
+                             margin-top: 14px; margin-bottom: 6px; flex-shrink: 0; }
+    .settings-section-hdr:first-child { margin-top: 4px; }
+    .settings-row { display: flex; align-items: center; justify-content: space-between;
+                    gap: 10px; padding: 8px 0; }
+    .settings-row-label { font-size: 14px; color: var(--text); }
+    .sound-select { background: var(--surf2); border: 1px solid var(--border);
+                    border-radius: 7px; color: var(--text); font-family: var(--font);
+                    font-size: 13px; padding: 6px 8px; outline: none; cursor: pointer;
+                    -webkit-appearance: none; appearance: none;
+                    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23888'/%3E%3C/svg%3E");
+                    background-repeat: no-repeat; background-position: right 8px center; padding-right: 24px; }
+    .sound-select:focus { border-color: var(--accent); }
+    .theme-toggle { display: flex; background: var(--surf2); border: 1px solid var(--border);
+                    border-radius: 8px; overflow: hidden; }
+    .theme-opt { flex: 1; background: none; border: none; color: var(--muted); font-size: 12px;
+                 padding: 6px 10px; cursor: pointer; border-radius: 0; font-weight: 600;
+                 font-family: var(--font); white-space: nowrap; }
+    .theme-opt.active { background: var(--accent); color: #fff; }
+
+    /* ── Settings sheet ── */
+    .sheet-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 200; }
+    .sheet-backdrop.hidden { display: none; }
+    .settings-sheet { position: fixed; bottom: 0; left: 0; right: 0; z-index: 300;
+                      background: var(--surf); border-top: 1px solid var(--border);
+                      border-radius: 20px 20px 0 0;
+                      padding: 0 20px calc(20px + var(--safe-b));
+                      display: flex; flex-direction: column; max-height: 82vh; }
+    .settings-sheet.hidden { display: none; }
+    .sheet-handle { width: 40px; height: 4px; background: var(--border); border-radius: 2px;
+                    margin: 14px auto 18px; flex-shrink: 0; }
+    .sheet-ttl { font-size: 18px; font-weight: 800; margin-bottom: 6px; flex-shrink: 0; letter-spacing: -.02em; }
+    .sheet-desc { font-size: 13px; color: var(--muted); line-height: 1.5; margin-bottom: 16px; flex-shrink: 0; }
+    .sheet-fields { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+    .cf-row { display: flex; align-items: center; gap: 10px; background: var(--surf2);
+              border: 1px solid var(--border); border-radius: 8px; padding: 13px 14px; }
+    .cf-name { flex: 1; font-size: 15px; }
+    .cf-del { background: none; border: none; color: var(--muted); font-size: 24px;
+              cursor: pointer; padding: 0; line-height: 1; flex-shrink: 0; width: 36px; height: 36px;
+              display: flex; align-items: center; justify-content: center; border-radius: 6px; }
+    .cf-del:active { color: var(--err); background: rgba(var(--err-rgb),.08); }
+    .cf-empty { font-size: 13px; color: var(--muted); text-align: center; padding: 24px 0; }
+    .sheet-add-row { display: flex; gap: 8px; margin-bottom: 12px; flex-shrink: 0; }
+    .sheet-add-row input { flex: 1; background: var(--surf2); border: 1px solid var(--border);
+                           border-radius: 10px; color: var(--text); font-family: var(--font);
+                           font-size: 16px; padding: 11px 14px; outline: none;
+                           -webkit-appearance: none; appearance: none; }
+    .sheet-add-row input:focus { border-color: var(--accent); }
+    .sheet-add-row input::placeholder { color: var(--muted); }
+    .sheet-done { width: 100%; flex-shrink: 0; }
+  </style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════════════
+     SCREEN: JOBS
+══════════════════════════════════════════════════════ -->
+<div id="screen-jobs" class="screen active">
+  <div class="topbar">
+    <span class="topbar-title">Lia Field</span>
+    <button class="btn-p" id="btn-new-job" style="font-size:14px;padding:9px 18px;">+ New Job</button>
+  </div>
+  <div id="jobs-body">
+    <div class="job-empty" id="jobs-empty" style="display:none;">
+      No jobs yet.<br>Tap <strong>+ New Job</strong> to start<br>collecting ladder data.
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     SCREEN: JOB DETAIL — fixed panel layout
+══════════════════════════════════════════════════════ -->
+<div id="screen-detail" class="screen">
+
+  <!-- Topbar: ← Jobs | job name / WO# | saved | ⚙ -->
+  <div id="detail-topbar">
+    <button class="back-btn" id="btn-back">← Jobs</button>
+    <div id="detail-name-wrap">
+      <input type="text" id="job-name" class="topbar-input" placeholder="Job name…" autocomplete="off">
+      <input type="text" id="job-wo"   class="topbar-input wo" placeholder="Work Order #" autocomplete="off">
+    </div>
+    <span class="save-status" id="save-status"></span>
+    <button class="btn-icon" id="btn-settings" title="Custom fields">⚙</button>
+  </div>
+
+  <!-- PANEL 1: Form (≤25dvh) -->
+  <div id="form-panel">
+
+    <div class="form-hdr">
+      <span class="form-hdr-label">New Ladder</span>
+      <button class="clear-form-btn" id="btn-clear-form">Reset</button>
+    </div>
+
+    <!-- Serial # + scan button -->
+    <div class="sn-row">
+      <div class="field-ig">
+        <div class="field-label">Serial #</div>
+        <div class="field-ig-wrap">
+          <input type="text" id="fi-serial" class="field-input"
+                 placeholder="Enter or scan" autocomplete="off" inputmode="numeric">
+          <button class="field-clear-x" data-clear="fi-serial">×</button>
+        </div>
+      </div>
+      <button class="scan-btn" id="btn-scan" style="margin-top:15px;">📷</button>
+    </div>
+
+    <!-- Brand | Type | Length on one row -->
+    <div class="meta-row-3">
+      <div class="field-ig">
+        <div class="field-label">Brand</div>
+        <div class="ac-wrap">
+          <div class="field-ig-wrap">
+            <input type="text" id="fi-brand" class="field-input" placeholder="Brand" autocomplete="off">
+            <button class="field-clear-x" data-clear="fi-brand">×</button>
+          </div>
+          <div class="ac-list drop-up" id="ac-brand-list"></div>
+        </div>
+      </div>
+      <div class="field-ig">
+        <div class="field-label">Type</div>
+        <div class="ac-wrap">
+          <div class="field-ig-wrap">
+            <input type="text" id="fi-type" class="field-input" placeholder="Type" autocomplete="off">
+            <button class="field-clear-x" data-clear="fi-type">×</button>
+          </div>
+          <div class="ac-list drop-up" id="ac-type-list"></div>
+        </div>
+      </div>
+      <div class="field-ig">
+        <div class="field-label">Length (ft)</div>
+        <div class="field-ig-wrap">
+          <input type="text" id="fi-length" class="field-input"
+                 placeholder="ft" inputmode="decimal" autocomplete="off">
+          <button class="field-clear-x" data-clear="fi-length">×</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Location | Description on one row -->
+    <div class="meta-row-2">
+      <div class="field-ig">
+        <div class="field-label">Location</div>
+        <div class="field-ig-wrap">
+          <input type="text" id="fi-loc" class="field-input" placeholder="e.g. A1" autocomplete="off">
+          <button class="field-clear-x" data-clear="fi-loc">×</button>
+        </div>
+      </div>
+      <div class="field-ig">
+        <div class="field-label">Description</div>
+        <div class="field-ig-wrap">
+          <input type="text" id="fi-desc" class="field-input" placeholder="Personal notes…" autocomplete="off">
+          <button class="field-clear-x" data-clear="fi-desc">×</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Custom fields injected dynamically -->
+    <div id="custom-fields-form"></div>
+
+  </div><!-- /form-panel -->
+
+  <!-- PANEL 2: Parts grid + manual input -->
+  <div id="parts-panel">
+    <div class="parts-selected" id="parts-selected"></div>
+    <div class="parts-grid" id="parts-grid"></div>
+    <div class="parts-manual-row">
+      <div class="ac-wrap">
+        <input type="text" id="fi-part-manual" class="field-input"
+               placeholder="Other part #…" autocomplete="off">
+        <div class="ac-list drop-up" id="ac-part-list"></div>
+      </div>
+      <input type="number" id="fi-part-qty" value="1" min="1" max="99" inputmode="numeric">
+      <button class="parts-add-btn" id="btn-add-part-manual" title="Add to ladder">+</button>
+      <button class="lib-open-btn" id="btn-open-library" title="Parts library">☰</button>
+    </div>
+  </div>
+
+  <!-- PANEL 3: Add button (above ladder list so no scrolling needed) -->
+  <div id="add-btn-panel">
+    <button class="add-ladder-btn" id="btn-add-ladder">+ Add Ladder</button>
+    <button class="cancel-edit-btn" id="btn-cancel-edit">Cancel</button>
+  </div>
+
+  <!-- PANEL 4: Recent ladders (scrollable, flex:1) -->
+  <div id="recent-panel">
+    <div class="recent-hdr">
+      <span class="recent-hdr-label" id="ladders-hdr">Ladders (0)</span>
+      <button class="btn-share" id="btn-share-csv">↑ Share CSV</button>
+    </div>
+    <div id="ladders-list"></div>
+  </div>
+
+</div><!-- /screen-detail -->
+
+<!-- Scan overlay -->
+<div class="scan-overlay hidden" id="scan-overlay">
+  <div id="scan-video"></div>
+  <div class="scan-hint" id="scan-hint">Hold barcode in view — detection is automatic</div>
+  <button class="scan-cancel-btn" id="btn-scan-cancel">Cancel</button>
+</div>
+
+<!-- Settings Sheet -->
+<div class="sheet-backdrop hidden" id="sheet-backdrop"></div>
+<div class="settings-sheet hidden" id="settings-sheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-ttl">Settings</div>
+  <div class="sheet-fields" id="settings-scroll">
+
+    <div class="settings-section-hdr">Theme</div>
+    <div class="settings-row">
+      <span class="settings-row-label">Display</span>
+      <div class="theme-toggle">
+        <button class="theme-opt" id="theme-opt-light" data-t="light">☀ Light</button>
+        <button class="theme-opt" id="theme-opt-dark"  data-t="dark">◑ Dark</button>
+      </div>
+    </div>
+
+    <div class="settings-section-hdr">Sounds</div>
+    <div class="settings-row">
+      <span class="settings-row-label">Scan success</span>
+      <select class="sound-select" id="sound-scan-select">
+        <option value="none">None</option>
+        <option value="ding">Ding</option>
+        <option value="beep" selected>Beep</option>
+        <option value="double">Double beep</option>
+        <option value="chime">Chime</option>
+      </select>
+    </div>
+    <div class="settings-row">
+      <span class="settings-row-label">Add Ladder</span>
+      <select class="sound-select" id="sound-ladder-select">
+        <option value="none">None</option>
+        <option value="ding">Ding</option>
+        <option value="beep">Beep</option>
+        <option value="double">Double beep</option>
+        <option value="chime" selected>Chime</option>
+      </select>
+    </div>
+
+    <div class="settings-section-hdr">Custom Fields</div>
+    <div class="sheet-desc" style="margin-bottom:8px;flex-shrink:0;">Add extra columns to every ladder entry. They export in the CSV and are ignored by Lia Office.</div>
+    <div id="cf-list"></div>
+    <div class="sheet-add-row" style="margin-top:8px;">
+      <input type="text" id="new-cf-input" placeholder="Field name (e.g. Inspector)" autocomplete="off">
+      <button class="btn-p" id="btn-add-cf" style="font-size:14px;padding:12px 18px;">Add</button>
+    </div>
+
+  </div>
+  <button class="btn-ok sheet-done" id="btn-close-settings">Done</button>
+</div>
+
+<!-- Parts Library Sheet -->
+<div class="sheet-backdrop hidden" id="lib-backdrop"></div>
+<div class="settings-sheet hidden" id="lib-sheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-ttl">Parts Library</div>
+  <div class="sheet-desc">★ Starred parts appear as quick-tap buttons. The × column sets the starting quantity per tap — subsequent taps always add 1.</div>
+  <div class="sheet-fields" id="lib-list"></div>
+  <div class="sheet-add-row">
+    <input type="text" id="new-lib-input" placeholder="New part # (e.g. Lgh123WP)" autocomplete="off">
+    <button class="btn-p" id="btn-add-lib-part" style="font-size:14px;padding:12px 18px;">Add</button>
+  </div>
+  <button class="btn-ok sheet-done" id="btn-close-library">Done</button>
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════════════
+// Utilities
+// ════════════════════════════════════════════════════════════════
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+function goScreen(name) {
+  ['jobs','detail'].forEach(s => $(`screen-${s}`).classList.toggle('active', s === name));
+}
+
+// ── localStorage helpers ──────────────────────────────────────────────────────
+function loadJobs() {
+  try { return JSON.parse(localStorage.getItem('lia-field-jobs') || '{}'); }
+  catch { return {}; }
+}
+function saveJobs(all) { localStorage.setItem('lia-field-jobs', JSON.stringify(all)); }
+
+function loadCustomFields() {
+  try { return JSON.parse(localStorage.getItem('lia-custom-fields') || '[]'); }
+  catch { return []; }
+}
+function saveCustomFields(f) { localStorage.setItem('lia-custom-fields', JSON.stringify(f)); }
+
+// ── Theme ─────────────────────────────────────────────────────────────────────
+function loadTheme() { return localStorage.getItem('lia-theme') || 'light'; }
+function saveTheme(t) { localStorage.setItem('lia-theme', t); }
+function applyTheme(t) {
+  document.documentElement.setAttribute('data-theme', t);
+  const mc = document.querySelector('meta[name="theme-color"]');
+  if (mc) mc.content = t === 'light' ? '#ffffff' : '#4f6ef7';
+}
+applyTheme(loadTheme());
+
+// ── Sound system ──────────────────────────────────────────────────────────────
+function loadSounds() {
+  try { return JSON.parse(localStorage.getItem('lia-sounds') || '{}'); } catch { return {}; }
+}
+function saveSounds(s) { localStorage.setItem('lia-sounds', JSON.stringify(s)); }
+let _audioCtx = null;
+function getAudioCtx() {
+  if (!_audioCtx) _audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return _audioCtx;
+}
+const _soundDefs = {
+  ding: ctx => {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    o.type = 'sine'; o.frequency.value = 880;
+    g.gain.setValueAtTime(0.3, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+    o.start(); o.stop(ctx.currentTime + 0.45);
+  },
+  beep: ctx => {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    o.type = 'square'; o.frequency.value = 1200;
+    g.gain.setValueAtTime(0.12, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.1);
+    o.start(); o.stop(ctx.currentTime + 0.1);
+  },
+  double: ctx => {
+    [0, 0.14].forEach(d => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.connect(g); g.connect(ctx.destination);
+      o.type = 'square'; o.frequency.value = 1200;
+      g.gain.setValueAtTime(0, ctx.currentTime + d);
+      g.gain.linearRampToValueAtTime(0.12, ctx.currentTime + d + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + d + 0.1);
+      o.start(ctx.currentTime + d); o.stop(ctx.currentTime + d + 0.12);
+    });
+  },
+  chime: ctx => {
+    [[880,0],[1100,0.12],[1320,0.24]].forEach(([f,d]) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.connect(g); g.connect(ctx.destination);
+      o.type = 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.18, ctx.currentTime + d);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + d + 0.35);
+      o.start(ctx.currentTime + d); o.stop(ctx.currentTime + d + 0.36);
+    });
+  }
+};
+function playSound(event) {
+  const prefs = loadSounds();
+  const choice = prefs[event] ?? (event === 'ladder' ? 'chime' : 'beep');
+  if (choice === 'none') return;
+  try {
+    const ctx = getAudioCtx();
+    if (ctx.state === 'suspended') ctx.resume().then(() => _soundDefs[choice]?.(ctx));
+    else _soundDefs[choice]?.(ctx);
+  } catch(_) {}
+}
+
+// ── Parts library ─────────────────────────────────────────────────────────────
+function loadPartsLibrary() {
+  try { const s = localStorage.getItem('lia-parts-library'); return s ? JSON.parse(s) : null; }
+  catch { return null; }
+}
+function savePartsLibrary(lib) { localStorage.setItem('lia-parts-library', JSON.stringify(lib)); }
+
+function getLibrary() {
+  let lib = loadPartsLibrary();
+  if (lib) {
+    let dirty = false;
+    // Migration: backfill L33 for existing installs
+    if (!lib.some(p => p.name.toLowerCase() === 'l33')) {
+      lib.push({ name: 'L33', favorited: false, defaultQty: 2 });
+      dirty = true;
+    }
+    // Migration: assign slot order to favorited parts that don't have one
+    const favs = lib.filter(p => p.favorited);
+    if (favs.some(p => p.order == null)) {
+      [...favs].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }))
+               .forEach((p, i) => { p.order = i + 1; });
+      dirty = true;
+    }
+    if (dirty) savePartsLibrary(lib);
+    return lib;
+  }
+  lib = PARTS_SEED.map(p => ({ ...p }));
+  // Migrate old lia-quick-parts if present
+  try {
+    const old = JSON.parse(localStorage.getItem('lia-quick-parts') || 'null');
+    if (Array.isArray(old)) {
+      const existing = new Set(lib.map(p => p.name.toLowerCase()));
+      for (const n of old) if (!existing.has(n.toLowerCase())) lib.push({ name: n, favorited: true, defaultQty: 1 });
+    }
+  } catch {}
+  savePartsLibrary(lib);
+  return lib;
+}
+
+function getFavoritedParts() {
+  return getLibrary().filter(p => p.favorited).sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
+}
+
+function normalizeOrders(lib) {
+  lib.filter(p => p.favorited)
+     .sort((a, b) => (a.order ?? 999) - (b.order ?? 999))
+     .forEach((p, i) => { p.order = i + 1; });
+}
+
+function ensureInLibrary(name) {
+  const lib = getLibrary();
+  if (!lib.some(p => p.name.toLowerCase() === name.toLowerCase())) {
+    lib.push({ name, favorited: false, defaultQty: 1 });
+    savePartsLibrary(lib);
+  }
+}
+
+// ── Constants ─────────────────────────────────────────────────────────────────
+const BRAND_OPTIONS = [
+  'Little Giant','Werner','Louisville','Featherlite','Bauer','DeWalt',
+  'Gorilla','Cosco','Tricam','Metaltech','Xtend+Climb','Telesteps',
+  'Bathey','Davidson','Alco-Lite','Duo-Safety','Youngman','Zarges','ProMaster'
+];
+const TYPE_OPTIONS = [
+  'Extension','Step','Combination','Multi-Position','Straight',
+  'Platform','Attic','Podium','Trestle','Articulated','Rolling','Folding','Hook'
+];
+// ── Parts library seed (from Batavia work-order data) ─────────────────────────
+// favorited = shown as a quick-tap button; defaultQty = first-tap quantity
+const PARTS_SEED = [
+  { name: 'M23',      favorited: true,  defaultQty: 1 },
+  { name: 'M16',      favorited: true,  defaultQty: 1 },
+  { name: 'RC',       favorited: true,  defaultQty: 1 },
+  { name: 'R28L',     favorited: true,  defaultQty: 1 },
+  { name: 'Hlm100',   favorited: true,  defaultQty: 1 },
+  { name: 'Lgh123WP', favorited: true,  defaultQty: 1 },
+  { name: 'LGE26p',   favorited: true,  defaultQty: 1 },
+  { name: 'Lgh92',    favorited: true,  defaultQty: 1 },
+  { name: 'B74',      favorited: true,  defaultQty: 1 },
+  { name: 'SLS',      favorited: true,  defaultQty: 2 },
+  { name: 'S375',     favorited: true,  defaultQty: 1 },
+  { name: 'M13',      favorited: false, defaultQty: 1 },
+  { name: 'M200',     favorited: false, defaultQty: 1 },
+  { name: 'R28',      favorited: false, defaultQty: 1 },
+  { name: 'Lgh123c',  favorited: false, defaultQty: 1 },
+  { name: 'Lgh26p',   favorited: false, defaultQty: 1 },
+  { name: 'Lge26p',   favorited: false, defaultQty: 1 },
+  { name: 'Lgh36b',   favorited: false, defaultQty: 1 },
+  { name: 'PTS',      favorited: false, defaultQty: 1 },
+  // Blue Ridge
+  { name: 'PM36',    favorited: false, defaultQty: 1 },
+  { name: 'PMCD4',   favorited: false, defaultQty: 1 },
+  { name: 'W44',     favorited: false, defaultQty: 1 },
+  { name: 'G13',     favorited: false, defaultQty: 1 },
+  { name: 'W36-B',   favorited: false, defaultQty: 1 },
+  { name: 'L18i',    favorited: false, defaultQty: 1 },
+  // Northern Tier
+  { name: 'Hom200',  favorited: false, defaultQty: 1 },
+  { name: 'Levelers',favorited: false, defaultQty: 1 },
+  { name: 'Lge123',  favorited: false, defaultQty: 1 },
+  { name: 'Lge36b',  favorited: false, defaultQty: 1 },
+  { name: 'LGE43',   favorited: false, defaultQty: 1 },
+  { name: 'LGE55',   favorited: false, defaultQty: 1 },
+  { name: 'B92',     favorited: false, defaultQty: 1 },
+  { name: 'B72',     favorited: false, defaultQty: 1 },
+  { name: 'Lge70r',  favorited: false, defaultQty: 1 },
+  { name: 'L33',     favorited: false, defaultQty: 2 },
+];
+
+// ════════════════════════════════════════════════════════════════
+// Jobs Screen
+// ════════════════════════════════════════════════════════════════
+function renderJobList() {
+  const all    = loadJobs();
+  const sorted = Object.values(all).sort((a,b) => new Date(b.updatedAt) - new Date(a.updatedAt));
+  const body   = $('jobs-body');
+  [...body.querySelectorAll('.job-card')].forEach(el => el.remove());
+  $('jobs-empty').style.display = sorted.length === 0 ? '' : 'none';
+  sorted.forEach(job => {
+    const count = (job.ladders || []).length;
+    const date  = job.updatedAt ? new Date(job.updatedAt).toLocaleDateString() : '';
+    const card  = document.createElement('div');
+    card.className = 'job-card';
+    card.innerHTML = `
+      <div class="job-card-info">
+        <div class="job-card-name">${esc(job.name || 'Untitled Job')}</div>
+        <div class="job-card-meta">${job.workOrderNum ? `WO# ${esc(job.workOrderNum)} · ` : ''}${count} ladder${count !== 1 ? 's' : ''} · ${date}</div>
+      </div>
+      <div class="job-actions">
+        <button class="btn-p" style="font-size:13px;padding:7px 12px;" data-open="${esc(job.id)}">Open</button>
+        <button class="btn-g" style="font-size:13px;padding:7px 10px;color:var(--err);border-color:rgba(var(--err-rgb),.3);" data-del="${esc(job.id)}">✕</button>
+      </div>
+    `;
+    card.querySelector('[data-open]').addEventListener('click', () => openJob(job.id));
+    card.querySelector('[data-del]').addEventListener('click', e => {
+      e.stopPropagation();
+      if (!confirm(`Delete "${job.name || 'Untitled Job'}"?`)) return;
+      const all = loadJobs(); delete all[job.id]; saveJobs(all);
+      renderJobList();
+    });
+    body.appendChild(card);
+  });
+}
+
+$('btn-new-job').addEventListener('click', () => {
+  const id  = crypto.randomUUID();
+  const now = new Date().toISOString();
+  const job = { id, name: '', workOrderNum: '', ladders: [], createdAt: now, updatedAt: now };
+  const all = loadJobs(); all[id] = job; saveJobs(all);
+  openJob(id);
+});
+
+// ════════════════════════════════════════════════════════════════
+// Job Detail
+// ════════════════════════════════════════════════════════════════
+let _job          = null;
+let _saveTimer    = null;
+let _currentParts = new Map();
+let _editingIdx   = -1;
+
+function openJob(id) {
+  const all = loadJobs();
+  _job = all[id];
+  if (!_job) { goScreen('jobs'); return; }
+  $('job-name').value = _job.name || '';
+  $('job-wo').value   = _job.workOrderNum || '';
+  setSaveStatus('');
+  clearFormAll();
+  goScreen('detail');
+  renderLadderList();
+  renderPartButtons();
+  renderCustomFieldsForm();
+  $('fi-serial').focus();
+}
+
+$('btn-back').addEventListener('click', () => {
+  saveNow();
+  goScreen('jobs');
+  renderJobList();
+});
+
+// ── Save ──────────────────────────────────────────────────────────────────────
+function scheduleSave() {
+  setSaveStatus('saving…');
+  clearTimeout(_saveTimer);
+  _saveTimer = setTimeout(saveNow, 800);
+}
+
+function saveNow() {
+  if (!_job) return;
+  clearTimeout(_saveTimer);
+  _job.name         = $('job-name').value.trim();
+  _job.workOrderNum = $('job-wo').value.trim();
+  _job.updatedAt    = new Date().toISOString();
+  const all = loadJobs(); all[_job.id] = _job; saveJobs(all);
+  setSaveStatus('saved');
+}
+
+function setSaveStatus(text) {
+  const el = $('save-status');
+  el.textContent = text === 'saved' ? 'Saved' : text;
+  el.className   = 'save-status' + (text === 'saved' ? ' saved' : '');
+}
+
+$('job-name').addEventListener('input', scheduleSave);
+$('job-wo').addEventListener('input',   scheduleSave);
+
+// ── Form clear ────────────────────────────────────────────────────────────────
+function clearEntryForm() {
+  ['fi-serial','fi-loc','fi-desc','fi-part-manual'].forEach(id => { const el=$(id); if(el) el.value=''; });
+  const qty = $('fi-part-qty'); if (qty) qty.value = '1';
+  document.querySelectorAll('.cf-input').forEach(i => { i.value = ''; });
+  _currentParts = new Map();
+  renderPartButtons();
+  renderSelectedParts();
+}
+
+function clearFormAll() {
+  ['fi-serial','fi-brand','fi-type','fi-length','fi-loc','fi-desc','fi-part-manual'].forEach(id => { const el=$(id); if(el) el.value=''; });
+  const qty = $('fi-part-qty'); if (qty) qty.value = '1';
+  document.querySelectorAll('.cf-input').forEach(i => { i.value = ''; });
+  _currentParts = new Map();
+  renderPartButtons();
+  renderSelectedParts();
+}
+
+$('btn-clear-form').addEventListener('click', clearFormAll);
+
+// × clear buttons
+document.addEventListener('click', e => {
+  const x = e.target.closest('.field-clear-x[data-clear]');
+  if (!x) return;
+  const target = $(x.dataset.clear);
+  if (target) { target.value = ''; target.focus(); }
+});
+
+// ── Autocomplete ──────────────────────────────────────────────────────────────
+function setupAutocomplete(inputId, listId, options) {
+  const input = $(inputId);
+  const list  = $(listId);
+  let focusedIdx = -1;
+
+  function showList(q) {
+    const f = q.toLowerCase();
+    const matches = f ? options.filter(o => o.toLowerCase().includes(f)) : options;
+    if (!matches.length) { list.classList.remove('open'); return; }
+    list.innerHTML = ''; focusedIdx = -1;
+    matches.forEach(o => {
+      const item = document.createElement('div');
+      item.className = 'ac-item';
+      item.textContent = o;
+      item.addEventListener('mousedown', e => { e.preventDefault(); input.value = o; list.classList.remove('open'); });
+      item.addEventListener('touchstart', e => { e.preventDefault(); input.value = o; list.classList.remove('open'); }, { passive: false });
+      list.appendChild(item);
+    });
+    list.classList.add('open');
+  }
+
+  input.addEventListener('input',  () => showList(input.value));
+  input.addEventListener('focus',  () => { input.select(); showList(input.value); });
+  input.addEventListener('blur',   () => setTimeout(() => list.classList.remove('open'), 200));
+  input.addEventListener('keydown', e => {
+    const items = list.querySelectorAll('.ac-item');
+    if (!items.length) return;
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      focusedIdx = Math.min(focusedIdx + 1, items.length - 1);
+      items.forEach((el,i) => el.classList.toggle('focused', i === focusedIdx));
+      items[focusedIdx]?.scrollIntoView({ block: 'nearest' });
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      focusedIdx = Math.max(focusedIdx - 1, 0);
+      items.forEach((el,i) => el.classList.toggle('focused', i === focusedIdx));
+      items[focusedIdx]?.scrollIntoView({ block: 'nearest' });
+    } else if (e.key === 'Enter' && focusedIdx >= 0 && items[focusedIdx]) {
+      e.preventDefault();
+      input.value = items[focusedIdx].textContent;
+      list.classList.remove('open');
+    } else if (e.key === 'Escape') { list.classList.remove('open'); }
+  });
+}
+
+setupAutocomplete('fi-brand', 'ac-brand-list', BRAND_OPTIONS);
+setupAutocomplete('fi-type',  'ac-type-list',  TYPE_OPTIONS);
+
+// ── Part buttons ──────────────────────────────────────────────────────────────
+function renderPartButtons() {
+  const grid = $('parts-grid');
+  grid.innerHTML = '';
+  const favs = getFavoritedParts();
+  if (!favs.length) {
+    grid.innerHTML = '<div class="parts-empty-msg">No favorites — tap ★ in the library (☰) to pin parts here.</div>';
+    return;
+  }
+  favs.forEach(({ name, defaultQty = 1 }) => {
+    const qty = _currentParts.get(name) || 0;
+    const btn = document.createElement('button');
+    btn.className = 'part-btn' + (qty > 0 ? ' active' : '');
+    const dLabel = defaultQty > 1 ? `<span class="pb-dqty">(${defaultQty})</span>` : '';
+    btn.innerHTML = (qty > 0 ? `<span class="pb-count">${qty}</span>` : '') + esc(name.toUpperCase()) + dLabel;
+    btn.addEventListener('click', () => {
+      const cur = _currentParts.get(name) || 0;
+      _currentParts.set(name, cur === 0 ? defaultQty : cur + 1);
+      renderPartButtons(); renderSelectedParts();
+    });
+    grid.appendChild(btn);
+  });
+}
+
+function renderSelectedParts() {
+  const container = $('parts-selected');
+  container.innerHTML = '';
+  _currentParts.forEach((qty, name) => {
+    if (qty <= 0) return;
+    const chip = document.createElement('span');
+    chip.className = 'part-chip';
+    chip.innerHTML = `${esc(name.toUpperCase())}${qty > 1 ? ` ×${qty}` : ''} <button class="part-chip-x" title="Remove">×</button>`;
+    chip.querySelector('.part-chip-x').addEventListener('click', () => {
+      _currentParts.delete(name); renderPartButtons(); renderSelectedParts();
+    });
+    container.appendChild(chip);
+  });
+}
+
+// ── Custom fields form ────────────────────────────────────────────────────────
+function renderCustomFieldsForm() {
+  const container = $('custom-fields-form');
+  container.innerHTML = '';
+  const fields = loadCustomFields();
+  if (!fields.length) return;
+  // Lay out custom fields two per row
+  for (let i = 0; i < fields.length; i += 2) {
+    const row = document.createElement('div');
+    row.className = 'meta-row-2';
+    [fields[i], fields[i+1]].forEach(name => {
+      if (!name) return;
+      const wrap = document.createElement('div');
+      wrap.className = 'field-ig';
+      wrap.innerHTML = `
+        <div class="field-label">${esc(name)}</div>
+        <div class="field-ig-wrap">
+          <input type="text" class="field-input cf-input" data-cf="${esc(name)}"
+                 placeholder="${esc(name)}…" autocomplete="off">
+          <button class="field-clear-x" style="border:none;background:none;"
+                  onclick="this.previousElementSibling.value='';this.previousElementSibling.focus();">×</button>
+        </div>
+      `;
+      row.appendChild(wrap);
+    });
+    container.appendChild(row);
+  }
+}
+
+// ── Add Ladder / Save Edits ───────────────────────────────────────────────────
+$('btn-add-ladder').addEventListener('click', () => { if (_editingIdx >= 0) saveEdits(); else addLadder(); });
+$('btn-cancel-edit').addEventListener('click', cancelEdit);
+
+function setEditMode(editing) {
+  $('btn-add-ladder').textContent = editing ? 'Save Edits' : '+ Add Ladder';
+  $('btn-cancel-edit').style.display = editing ? 'block' : 'none';
+}
+
+function buildLadderFromForm(existingId) {
+  const parts = [];
+  _currentParts.forEach((qty, name) => { if (qty > 0) parts.push({ name, qty }); });
+  const customFields = {};
+  document.querySelectorAll('.cf-input').forEach(input => {
+    const v = input.value.trim();
+    if (input.dataset.cf && v) customFields[input.dataset.cf] = v;
+  });
+  return {
+    id:         existingId || crypto.randomUUID(),
+    serialNum:  $('fi-serial').value.trim(),
+    brand:      $('fi-brand').value.trim(),
+    type:       $('fi-type').value.trim(),
+    length:     $('fi-length').value.trim(),
+    locationId: $('fi-loc').value.trim(),
+    desc:       $('fi-desc').value.trim(),
+    customFields,
+    parts,
+  };
+}
+
+function addLadder() {
+  const serial = $('fi-serial').value.trim();
+  if (!serial) {
+    const el = $('fi-serial');
+    el.focus(); el.style.borderColor = 'var(--err)';
+    setTimeout(() => { el.style.borderColor = ''; }, 1200);
+    return;
+  }
+  if (!_job.ladders) _job.ladders = [];
+  _job.ladders.unshift(buildLadderFromForm());
+  clearEntryForm();
+  renderLadderList();
+  scheduleSave();
+  playSound('ladder');
+  $('fi-serial').focus();
+}
+
+function saveEdits() {
+  const serial = $('fi-serial').value.trim();
+  if (!serial) {
+    const el = $('fi-serial');
+    el.focus(); el.style.borderColor = 'var(--err)';
+    setTimeout(() => { el.style.borderColor = ''; }, 1200);
+    return;
+  }
+  const existingId = _job.ladders[_editingIdx]?.id;
+  _job.ladders[_editingIdx] = buildLadderFromForm(existingId);
+  _editingIdx = -1;
+  setEditMode(false);
+  clearEntryForm();
+  renderLadderList();
+  scheduleSave();
+  $('fi-serial').focus();
+}
+
+function cancelEdit() {
+  _editingIdx = -1;
+  setEditMode(false);
+  clearEntryForm();
+  renderLadderList();
+  $('fi-serial').focus();
+}
+
+// ── Ladder list (shows all, newest first) ─────────────────────────────────────
+function renderLadderList() {
+  const container = $('ladders-list');
+  container.innerHTML = '';
+  const ladders = _job.ladders || [];
+  $('ladders-hdr').textContent = `Ladders (${ladders.length})`;
+  if (!ladders.length) {
+    container.innerHTML = '<div class="no-ladders">No ladders added yet</div>';
+    return;
+  }
+  ladders.forEach((l, idx) => {
+    const meta = [l.brand, l.type, l.length ? l.length + ' ft' : '', l.locationId].filter(Boolean).join(' · ');
+    const partsHtml = (l.parts || []).length
+      ? l.parts.map(p => `<span class="badge-part">${esc(p.name.toUpperCase())}${p.qty > 1 ? ` ×${p.qty}` : ''}</span>`).join('')
+      : '<span style="color:var(--muted);font-size:10px;font-style:italic;">no parts</span>';
+    const cfPairs = Object.entries(l.customFields || {});
+    const cfHtml  = cfPairs.length ? cfPairs.map(([k,v]) => `${esc(k)}: ${esc(v)}`).join(' · ') : '';
+    const card = document.createElement('div');
+    const isEditing = idx === _editingIdx;
+    card.className = 'ladder-card' + (isEditing ? ' lc-editing expanded' : '');
+    card.innerHTML = `
+      <div class="lc-body">
+        <div class="lc-top">
+          <span class="lc-sn">${esc(l.serialNum)}</span>
+          ${meta ? `<span class="lc-meta">${esc(meta)}</span>` : ''}
+        </div>
+        <div class="lc-parts">${partsHtml}</div>
+        ${cfHtml ? `<div class="lc-custom">${cfHtml}</div>` : ''}
+      </div>
+      <div class="lc-actions">
+        <button class="lc-edit">Edit</button>
+        <button class="lc-dup">Duplicate</button>
+        <button class="lc-del">Delete</button>
+      </div>
+    `;
+    // Tap card body to expand/collapse; action buttons don't propagate
+    card.addEventListener('click', e => {
+      if (e.target.closest('.lc-actions')) return;
+      const opening = !card.classList.contains('expanded');
+      container.querySelectorAll('.ladder-card.expanded').forEach(c => c.classList.remove('expanded'));
+      if (opening) card.classList.add('expanded');
+    });
+    card.querySelector('.lc-edit').addEventListener('click', e => { e.stopPropagation(); editLadder(idx); });
+    card.querySelector('.lc-dup').addEventListener('click',  e => { e.stopPropagation(); duplicateLadder(idx); });
+    card.querySelector('.lc-del').addEventListener('click',  e => {
+      e.stopPropagation();
+      _job.ladders.splice(idx, 1);
+      renderLadderList();
+      scheduleSave();
+    });
+    container.appendChild(card);
+  });
+}
+
+// ── CSV export ────────────────────────────────────────────────────────────────
+function buildCsv(job) {
+  const ladders = job.ladders || [];
+  const cfSet = new Set(loadCustomFields());
+  ladders.forEach(l => Object.keys(l.customFields || {}).forEach(k => cfSet.add(k)));
+  const cfNames = [...cfSet];
+  const maxParts = ladders.reduce((m, l) => Math.max(m, (l.parts || []).length), 0);
+  const partCols = Array.from({ length: maxParts }, (_, i) => String.fromCharCode(65 + i));
+  const headers  = [
+    'Row#', 'Serial #', 'Location ID', 'Brand', 'Type', 'Length', 'Description',
+    ...cfNames.map(n => `[Custom] ${n}`), ...partCols,
+  ];
+  const escape = v => {
+    const s = String(v ?? '');
+    return (s.includes(',') || s.includes('"') || s.includes('\n')) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const dataRows = ladders.map((l, idx) => {
+    const row = {
+      'Row#': idx + 1, 'Serial #': l.serialNum || '',
+      'Location ID': l.locationId || '', 'Brand': l.brand || '',
+      'Type': l.type || '', 'Length': l.length || '', 'Description': 'Ladder Repair',
+    };
+    cfNames.forEach(n => { row[`[Custom] ${n}`] = (l.customFields || {})[n] || ''; });
+    (l.parts || []).forEach((p, i) => {
+      row[String.fromCharCode(65 + i)] = p.qty > 1 ? `(${p.qty}) ${p.name}` : (p.name || '');
+    });
+    return headers.map(h => escape(row[h] ?? '')).join(',');
+  });
+  return [headers.map(escape).join(','), ...dataRows].join('\r\n');
+}
+
+$('btn-share-csv').addEventListener('click', async () => {
+  if (!_job) return;
+  saveNow();
+  const csv      = buildCsv(_job);
+  const safeName = (_job.name || 'job').replace(/[^a-zA-Z0-9 _-]/g, '').trim() || 'job';
+  const fileName = `${safeName}.csv`;
+  const blob     = new Blob([csv], { type: 'text/csv' });
+  const file     = new File([blob], fileName, { type: 'text/csv' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: fileName }); return; }
+    catch (err) { if (err.name === 'AbortError') return; }
+  }
+  const url = URL.createObjectURL(blob);
+  const a   = document.createElement('a');
+  a.href = url; a.download = fileName; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+});
+
+// ── Barcode scanner ───────────────────────────────────────────────────────────
+let _html5Qr        = null;
+let _scanHandled    = false;
+let _nativeScanOn   = false;
+let _nativeStream   = null;
+
+$('btn-scan').addEventListener('click', startScan);
+$('btn-scan-cancel').addEventListener('click', stopScan);
+
+async function startScan() {
+  if (_html5Qr || _nativeScanOn) return;
+  _scanHandled = false;
+  $('scan-video').innerHTML = '';
+  $('scan-overlay').classList.remove('hidden');
+
+  if ('BarcodeDetector' in window) {
+    await _startNativeScan();
+  } else {
+    await _startHtml5QrScan();
+  }
+}
+
+// Primary path: native BarcodeDetector (iOS 17+, Chrome).
+// Runs at requestAnimationFrame rate (~60fps), full-frame — no qrbox restriction.
+async function _startNativeScan() {
+  _nativeScanOn = true;
+
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+    });
+  } catch (_) {
+    _nativeScanOn = false;
+    await _startHtml5QrScan();
+    return;
+  }
+  _nativeStream = stream;
+
+  // Build fullscreen video inside the scan-video container
+  const scanDiv = $('scan-video');
+  scanDiv.style.height = '260px';
+  const video = document.createElement('video');
+  video.setAttribute('playsinline', '');
+  video.muted = true;
+  video.srcObject = stream;
+  video.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block;border-radius:12px;';
+  scanDiv.appendChild(video);
+
+  // Corner + blue-line targeting guide
+  scanDiv.insertAdjacentHTML('beforeend', `
+    <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;border-radius:12px;overflow:hidden;">
+      <div style="width:85%;height:80px;position:relative;">
+        <div style="position:absolute;left:0;right:0;top:50%;height:2px;background:rgba(79,110,247,.9);transform:translateY(-50%);box-shadow:0 0 8px rgba(79,110,247,.7);"></div>
+        <div style="position:absolute;top:0;left:0;width:22px;height:22px;border-top:3px solid rgba(255,255,255,.85);border-left:3px solid rgba(255,255,255,.85);border-radius:4px 0 0 0;"></div>
+        <div style="position:absolute;top:0;right:0;width:22px;height:22px;border-top:3px solid rgba(255,255,255,.85);border-right:3px solid rgba(255,255,255,.85);border-radius:0 4px 0 0;"></div>
+        <div style="position:absolute;bottom:0;left:0;width:22px;height:22px;border-bottom:3px solid rgba(255,255,255,.85);border-left:3px solid rgba(255,255,255,.85);border-radius:0 0 0 4px;"></div>
+        <div style="position:absolute;bottom:0;right:0;width:22px;height:22px;border-bottom:3px solid rgba(255,255,255,.85);border-right:3px solid rgba(255,255,255,.85);border-radius:0 0 4px 0;"></div>
+      </div>
+    </div>
+  `);
+
+  $('scan-hint').textContent = 'Center barcode on the blue line';
+  await video.play().catch(() => {});
+
+  // Limit to formats relevant to ladder tags (+ QR as bonus).
+  // Filtering to the shortest useful list speeds up detection significantly.
+  const supported = await BarcodeDetector.getSupportedFormats().catch(() => []);
+  const want = ['code_128', 'code_39', 'code_93', 'qr_code', 'ean_13', 'ean_8', 'upc_a', 'upc_e'];
+  const formats = want.filter(f => !supported.length || supported.includes(f));
+  const detector = new BarcodeDetector({ formats: formats.length ? formats : ['code_128', 'qr_code'] });
+
+  const tick = async () => {
+    if (!_nativeScanOn || _scanHandled) return;
+    if (video.readyState >= video.HAVE_ENOUGH_DATA) {
+      try {
+        const hits = await detector.detect(video);
+        if (hits.length > 0 && !_scanHandled) {
+          _scanHandled = true;
+          $('fi-serial').value = hits[0].rawValue.trim();
+          playSound('scan');
+          stopScan();
+          return;
+        }
+      } catch (_) {}
+    }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
+// Fallback path: html5-qrcode with tighter format set and higher fps.
+// Used on iOS < 17 or any browser lacking BarcodeDetector.
+async function _startHtml5QrScan() {
+  $('scan-video').style.height = '';
+  $('scan-hint').textContent = 'Hold barcode in view — detection is automatic';
+  const formats = (typeof Html5QrcodeSupportedFormats !== 'undefined')
+    ? [
+        Html5QrcodeSupportedFormats.CODE_128,
+        Html5QrcodeSupportedFormats.CODE_39,
+        Html5QrcodeSupportedFormats.CODE_93,
+        Html5QrcodeSupportedFormats.QR_CODE,
+        Html5QrcodeSupportedFormats.EAN_13,
+        Html5QrcodeSupportedFormats.EAN_8,
+      ]
+    : undefined;
+  try {
+    _html5Qr = new Html5Qrcode('scan-video');
+    const config = { fps: 30, qrbox: { width: 300, height: 100 } };
+    if (formats) config.formatsToSupport = formats;
+    await _html5Qr.start(
+      { facingMode: 'environment' },
+      config,
+      (decoded) => {
+        if (_scanHandled) return;
+        _scanHandled = true;
+        $('fi-serial').value = decoded;
+        playSound('scan');
+        stopScan();
+      },
+      () => {}
+    );
+  } catch {
+    _html5Qr = null;
+    $('scan-overlay').classList.add('hidden');
+    alert('Camera access denied or unavailable.\nType the serial number manually.');
+  }
+}
+
+async function stopScan() {
+  $('scan-overlay').classList.add('hidden');
+
+  // Stop native path
+  _nativeScanOn = false;
+  if (_nativeStream) { _nativeStream.getTracks().forEach(t => t.stop()); _nativeStream = null; }
+
+  // Stop html5-qrcode path
+  const scanner = _html5Qr;
+  _html5Qr = null;
+  if (scanner) {
+    try { await scanner.stop(); } catch (_) {}
+    try { scanner.clear(); } catch (_) {}
+  }
+
+  // Force-release any lingering camera tracks (important on iOS)
+  $('scan-video').querySelectorAll('video').forEach(v => {
+    try { v.srcObject?.getTracks().forEach(t => t.stop()); v.srcObject = null; } catch (_) {}
+  });
+  $('scan-video').innerHTML = '';
+  $('scan-video').style.height = '';
+}
+
+// ════════════════════════════════════════════════════════════════
+// Settings sheet
+// ════════════════════════════════════════════════════════════════
+$('btn-settings').addEventListener('click',       openSettings);
+$('btn-close-settings').addEventListener('click', closeSettings);
+$('sheet-backdrop').addEventListener('click',     closeSettings);
+
+// Theme toggle
+document.querySelectorAll('.theme-opt').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const t = btn.dataset.t;
+    applyTheme(t); saveTheme(t);
+    document.querySelectorAll('.theme-opt').forEach(b => b.classList.toggle('active', b.dataset.t === t));
+  });
+});
+
+// Sound selects — save on change
+['sound-scan-select','sound-ladder-select'].forEach(id => {
+  $(id)?.addEventListener('change', () => {
+    const prefs = loadSounds();
+    prefs.scan   = $('sound-scan-select').value;
+    prefs.ladder = $('sound-ladder-select').value;
+    saveSounds(prefs);
+  });
+});
+
+function openSettings() {
+  // Apply current theme selection
+  const curTheme = loadTheme();
+  document.querySelectorAll('.theme-opt').forEach(b => b.classList.toggle('active', b.dataset.t === curTheme));
+  // Apply current sound selections
+  const prefs = loadSounds();
+  $('sound-scan-select').value   = prefs.scan   ?? 'beep';
+  $('sound-ladder-select').value = prefs.ladder  ?? 'chime';
+  renderCfList();
+  $('settings-sheet').classList.remove('hidden');
+  $('sheet-backdrop').classList.remove('hidden');
+  $('settings-scroll').scrollTop = 0;
+}
+
+function closeSettings() {
+  $('settings-sheet').classList.add('hidden');
+  $('sheet-backdrop').classList.add('hidden');
+  renderCustomFieldsForm();
+}
+
+function renderCfList() {
+  const fields = loadCustomFields();
+  const list   = $('cf-list');
+  list.innerHTML = '';
+  if (fields.length === 0) {
+    list.innerHTML = '<div class="cf-empty">No custom fields yet — add one below.</div>';
+    return;
+  }
+  fields.forEach((name, idx) => {
+    const row = document.createElement('div');
+    row.className = 'cf-row';
+    row.innerHTML = `
+      <span class="cf-name">${esc(name)}</span>
+      <button class="cf-del" title="Delete field" data-idx="${idx}">×</button>
+    `;
+    row.querySelector('.cf-del').addEventListener('click', () => {
+      const f = loadCustomFields(); f.splice(idx, 1); saveCustomFields(f); renderCfList();
+    });
+    list.appendChild(row);
+  });
+}
+
+$('btn-add-cf').addEventListener('click', addCustomField);
+$('new-cf-input').addEventListener('keydown', e => { if (e.key === 'Enter') addCustomField(); });
+
+function addCustomField() {
+  const name = $('new-cf-input').value.trim();
+  if (!name) return;
+  const fields = loadCustomFields();
+  if (!fields.includes(name)) { fields.push(name); saveCustomFields(fields); }
+  $('new-cf-input').value = '';
+  renderCfList();
+}
+
+// ── Edit / Duplicate ladder ───────────────────────────────────────────────────
+function fillForm(l, includeSerial) {
+  $('fi-serial').value = includeSerial ? (l.serialNum || '') : '';
+  $('fi-brand').value  = l.brand      || '';
+  $('fi-type').value   = l.type       || '';
+  $('fi-length').value = l.length     || '';
+  $('fi-loc').value    = l.locationId || '';
+  $('fi-desc').value   = l.desc       || '';
+  const pm = $('fi-part-manual'); if (pm) pm.value = '';
+  _currentParts = new Map();
+  (l.parts || []).forEach(p => _currentParts.set(p.name, p.qty));
+  document.querySelectorAll('.cf-input').forEach(input => {
+    input.value = (input.dataset.cf && l.customFields && l.customFields[input.dataset.cf]) || '';
+  });
+  renderPartButtons(); renderSelectedParts();
+  $('fi-serial').focus();
+}
+
+function editLadder(idx) {
+  const l = _job.ladders[idx];
+  if (!l) return;
+  _editingIdx = idx;
+  setEditMode(true);
+  fillForm(l, true);
+  renderLadderList(); // re-render to show editing highlight
+}
+
+function duplicateLadder(idx) {
+  const l = _job.ladders[idx];
+  if (!l) return;
+  fillForm(l, false); // serial left blank
+}
+
+// ── Manual part input + autocomplete ─────────────────────────────────────────
+function addManualPart() {
+  const input = $('fi-part-manual');
+  const raw = input.value.trim();
+  if (!raw) return;
+  const qtyInput = $('fi-part-qty');
+  const qty = Math.max(1, parseInt(qtyInput?.value, 10) || 1);
+  const lib = getLibrary();
+  const found = lib.find(p => p.name.toLowerCase() === raw.toLowerCase());
+  const partName = found ? found.name : raw;
+  const cur = _currentParts.get(partName) || 0;
+  _currentParts.set(partName, cur + qty);
+  if (!found) ensureInLibrary(raw);
+  input.value = '';
+  if (qtyInput) qtyInput.value = '1';
+  $('ac-part-list').classList.remove('open');
+  renderPartButtons(); renderSelectedParts();
+  input.focus();
+}
+
+$('btn-add-part-manual').addEventListener('click', addManualPart);
+$('fi-part-manual').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addManualPart(); } });
+
+// Qty input: clear on focus, restore 1 if left empty
+$('fi-part-qty').addEventListener('focus', function() { this.value = ''; });
+$('fi-part-qty').addEventListener('blur',  function() { if (!this.value || parseInt(this.value) < 1) this.value = '1'; });
+$('fi-part-qty').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addManualPart(); } });
+
+(function setupPartAutocomplete() {
+  const input = $('fi-part-manual');
+  const list  = $('ac-part-list');
+  let focusedIdx = -1;
+
+  function showList(q) {
+    const lib = getLibrary();
+    const matches = q
+      ? lib.filter(p => p.name.toLowerCase().includes(q.toLowerCase())).slice(0, 10)
+      : lib.slice(0, 10);
+    if (!matches.length) { list.classList.remove('open'); return; }
+    list.innerHTML = ''; focusedIdx = -1;
+    matches.forEach(p => {
+      const item = document.createElement('div');
+      item.className = 'ac-item';
+      item.textContent = p.name;
+      function pickPart(name) {
+        input.value = name;
+        list.classList.remove('open');
+        addManualPart();
+      }
+      item.addEventListener('mousedown', e => { e.preventDefault(); pickPart(p.name); });
+      item.addEventListener('touchstart', e => { e.preventDefault(); pickPart(p.name); }, { passive: false });
+      list.appendChild(item);
+    });
+    list.classList.add('open');
+  }
+
+  input.addEventListener('input',  () => showList(input.value.trim()));
+  input.addEventListener('focus',  () => { input.select(); showList(input.value.trim()); });
+  input.addEventListener('blur',   () => setTimeout(() => list.classList.remove('open'), 200));
+  input.addEventListener('keydown', e => {
+    const items = list.querySelectorAll('.ac-item');
+    if (e.key === 'Enter' && !items.length) return;
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      focusedIdx = Math.min(focusedIdx + 1, items.length - 1);
+      items.forEach((el,i) => el.classList.toggle('focused', i === focusedIdx));
+      items[focusedIdx]?.scrollIntoView({ block: 'nearest' });
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      focusedIdx = Math.max(focusedIdx - 1, 0);
+      items.forEach((el,i) => el.classList.toggle('focused', i === focusedIdx));
+      items[focusedIdx]?.scrollIntoView({ block: 'nearest' });
+    } else if (e.key === 'Enter' && focusedIdx >= 0 && items[focusedIdx]) {
+      e.preventDefault();
+      input.value = items[focusedIdx].textContent;
+      list.classList.remove('open');
+      addManualPart();
+    } else if (e.key === 'Escape') { list.classList.remove('open'); }
+  });
+})();
+
+// ── Parts library sheet ───────────────────────────────────────────────────────
+$('btn-open-library').addEventListener('click',  openLibrary);
+$('btn-close-library').addEventListener('click', closeLibrary);
+$('lib-backdrop').addEventListener('click',      closeLibrary);
+
+function openLibrary()  { renderLibList(); $('lib-sheet').classList.remove('hidden'); $('lib-backdrop').classList.remove('hidden'); }
+function closeLibrary() { $('lib-sheet').classList.add('hidden'); $('lib-backdrop').classList.add('hidden'); }
+
+function renderLibList() {
+  const lib = getLibrary();
+  const list = $('lib-list');
+  list.innerHTML = '';
+  if (!lib.length) { list.innerHTML = '<div class="cf-empty">No parts yet — add one below.</div>'; return; }
+  const favCount = lib.filter(p => p.favorited).length;
+  const sorted = [...lib].sort((a, b) => {
+    if (a.favorited !== b.favorited) return a.favorited ? -1 : 1;
+    if (a.favorited && b.favorited) return (a.order ?? 999) - (b.order ?? 999);
+    return a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+  });
+  sorted.forEach(p => {
+    const dqty = p.defaultQty || 1;
+    const row = document.createElement('div');
+    row.className = 'part-lib-row';
+    row.innerHTML = `
+      <button class="star-btn${p.favorited ? ' starred' : ''}" title="${p.favorited ? 'Unfavorite' : 'Favorite'}">${p.favorited ? '★' : '☆'}</button>
+      <span class="part-lib-name">${esc(p.name)}</span>
+      ${p.favorited ? `<div class="lib-pos-wrap">
+        <span class="lib-pos-label">Slot</span>
+        <input class="lib-pos" type="number" min="1" max="${favCount}" value="${p.order ?? 1}" title="Button grid position (1 = first slot)">
+      </div>` : ''}
+      <div class="lib-qty-wrap">
+        <span class="lib-qty-label">×</span>
+        <input class="lib-qty" type="number" min="1" max="99" value="${dqty}" title="Default qty per first tap">
+      </div>
+      <button class="cf-del" title="Remove from library">×</button>
+    `;
+    row.querySelector('.star-btn').addEventListener('click', () => {
+      const libData = getLibrary();
+      const item = libData.find(x => x.name === p.name);
+      if (!item) return;
+      item.favorited = !item.favorited;
+      if (item.favorited) {
+        const maxOrder = libData.filter(x => x.favorited).reduce((m, x) => Math.max(m, x.order ?? 0), 0);
+        item.order = maxOrder + 1;
+      } else {
+        delete item.order;
+        normalizeOrders(libData);
+      }
+      savePartsLibrary(libData);
+      renderLibList(); renderPartButtons();
+    });
+    if (p.favorited) {
+      const posEl = row.querySelector('.lib-pos');
+      posEl.addEventListener('change', () => {
+        const libData = getLibrary();
+        const item = libData.find(x => x.name === p.name);
+        if (!item) return;
+        const favs = libData.filter(x => x.favorited).sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
+        const newPos = Math.max(1, Math.min(favs.length, parseInt(posEl.value, 10) || 1));
+        const idx = favs.indexOf(item);
+        favs.splice(idx, 1);
+        favs.splice(newPos - 1, 0, item);
+        favs.forEach((p, i) => { p.order = i + 1; });
+        savePartsLibrary(libData);
+        renderLibList(); renderPartButtons();
+      });
+    }
+    const qtyEl = row.querySelector('.lib-qty');
+    qtyEl.addEventListener('change', () => {
+      const v = Math.max(1, parseInt(qtyEl.value, 10) || 1);
+      qtyEl.value = v;
+      const libData = getLibrary();
+      const item = libData.find(x => x.name === p.name);
+      if (item) { item.defaultQty = v; savePartsLibrary(libData); }
+      renderPartButtons();
+    });
+    row.querySelector('.cf-del').addEventListener('click', () => {
+      const libData = getLibrary().filter(x => x.name !== p.name);
+      normalizeOrders(libData);
+      savePartsLibrary(libData);
+      renderLibList(); renderPartButtons();
+    });
+    list.appendChild(row);
+  });
+}
+
+$('btn-add-lib-part').addEventListener('click', addLibPart);
+$('new-lib-input').addEventListener('keydown', e => { if (e.key === 'Enter') addLibPart(); });
+
+function addLibPart() {
+  const name = $('new-lib-input').value.trim();
+  if (!name) return;
+  const lib = getLibrary();
+  if (!lib.some(p => p.name.toLowerCase() === name.toLowerCase())) {
+    lib.push({ name, favorited: false, defaultQty: 1 });
+    savePartsLibrary(lib);
+  }
+  $('new-lib-input').value = '';
+  renderLibList();
+}
+
+// ── Service worker ────────────────────────────────────────────────────────────
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
+// ── Demo job seed (first launch only) ────────────────────────────────────────
+(function seedDemoJob() {
+  if (localStorage.getItem('lia-demo-seeded')) return;
+  localStorage.setItem('lia-demo-seeded', '1');
+  const now = new Date().toISOString();
+  const id  = 'demo-' + Date.now();
+  const job = {
+    id, name: 'Demo Job — Comcast Northern Tier', workOrderNum: 'WO-12345',
+    createdAt: now, updatedAt: now,
+    ladders: [
+      {
+        id: crypto.randomUUID(), serialNum: '1509167', brand: 'LG', type: 'Ext',
+        length: '28', locationId: '10', desc: 'Needs leveler swap too',
+        customFields: {},
+        parts: [{ name: 'M23', qty: 1 }, { name: 'RC', qty: 1 }, { name: 'Hom200', qty: 1 },
+                { name: 'Lgh92', qty: 1 }, { name: 'Levelers', qty: 1 }],
+      },
+      {
+        id: crypto.randomUUID(), serialNum: '1460300', brand: 'LG', type: 'Ext',
+        length: '28', locationId: '27', desc: '',
+        customFields: {},
+        parts: [{ name: 'M23', qty: 1 }, { name: 'RC', qty: 1 }, { name: 'LGE55', qty: 1 },
+                { name: 'PTS', qty: 1 }],
+      },
+      {
+        id: crypto.randomUUID(), serialNum: '1358340', brand: 'LG', type: 'Ext',
+        length: '28', locationId: '34', desc: 'Levels swap — confirm with supervisor',
+        customFields: {},
+        parts: [{ name: 'M23', qty: 1 }, { name: 'RC', qty: 1 }, { name: 'Lge36b', qty: 1 },
+                { name: 'Lge123', qty: 1 }, { name: 'Lge43', qty: 1 }, { name: 'SLS', qty: 2 }],
+      },
+      {
+        id: crypto.randomUUID(), serialNum: '1553138', brand: 'Blue Bird', type: 'Comp',
+        length: '8', locationId: '14', desc: '',
+        customFields: {},
+        parts: [{ name: 'M16', qty: 1 }, { name: 'SLS', qty: 1 }],
+      },
+      {
+        id: crypto.randomUUID(), serialNum: '1626146', brand: 'Blue Bird', type: 'Ext',
+        length: '28', locationId: '9', desc: '',
+        customFields: {},
+        parts: [{ name: 'M23', qty: 1 }, { name: 'R28L', qty: 1 }, { name: 'B92', qty: 1 }],
+      },
+    ],
+  };
+  const all = loadJobs(); all[id] = job; saveJobs(all);
+})();
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+renderJobList();
+</script>
+</body>
+</html>
